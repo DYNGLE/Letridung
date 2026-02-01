@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>LETRIDUNG HeadLock</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: radial-gradient(circle at top, #1a1a1a, #000);
+  color: #fff;
+  text-align: center;
+}
+
+.screen {
+  display: none;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.screen.active {
+  display: block;
+}
+
+/* ===== TEXT ===== */
+h1 {
+  letter-spacing: 4px;
+  margin-bottom: 0;
+}
+
+h2 {
+  font-size: 13px;
+  color: #aaa;
+  margin-bottom: 18px;
+}
+
+/* ===== BUTTON ===== */
+.btn {
+  width: 90%;
+  max-width: 320px;
+  padding: 14px;
+  margin: 8px auto;
+  background: #111;
+  border: 1px solid #333;
+  color: #aaa;
+  border-radius: 8px;
+  font-size: 15px;
+  transition: 0.25s;
+}
+
+.btn.active {
+  color: #4cff4c;
+  border-color: #4cff4c;
+  box-shadow:
+    0 0 10px rgba(76,255,76,0.6),
+    0 0 20px rgba(76,255,76,0.3);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* ===== STATUS ===== */
+.status {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+canvas {
+  margin-top: 15px;
+  background: #0d0d0d;
+  border: 1px solid #333;
+  border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- WELCOME -->
+<div class="screen active" id="welcome">
+  <h2>PREMIUM PANEL</h2>
+  <p style="margin-top:40px;color:#666">Tap anywhere</p>
+</div>
+
+<!-- PANEL -->
+<div class="screen" id="panel">
+  <h1>LETRIDUNG</h1>
+  <h2>HEAD LOCK SYSTEM</h2>
+
+  <button class="btn" id="regBtn" onclick="applyReg()">REG FILE</button>
+  <button class="btn" onclick="shoot()">SHOOT</button>
+  <button class="btn" id="fixBtn" onclick="toggleFixRung()">FIX RUNG</button>
+  <button class="btn" id="headBtn" onclick="toggleHeadLock()">HEAD LOCK</button>
+
+  <canvas id="aimCanvas" width="300" height="300"></canvas>
+  <div class="status" id="statusText">---</div>
+</div>
+
+<script>
+// ===== SCREEN =====
+welcome.onclick = () => {
+  welcome.classList.remove("active");
+  panel.classList.add("active");
+};
+
+// ===== CONFIG =====
+let config = {
+  fixRung: false,
+  headLock: false
+};
+
+const fixBtn = document.getElementById("fixBtn");
+const headBtn = document.getElementById("headBtn");
+const regBtn = document.getElementById("regBtn");
+const statusText = document.getElementById("statusText");
+
+function applyReg() {
+  config.fixRung = true;
+  config.headLock = true;
+  saveConfig();
+  updateUI();
+  statusText.innerText = "REG FILE APPLIED";
+}
+
+function toggleFixRung() {
+  config.fixRung = !config.fixRung;
+  saveConfig();
+  updateUI();
+  statusText.innerText = "FIX RUNG " + (config.fixRung ? "ON" : "OFF");
+}
+
+function toggleHeadLock() {
+  config.headLock = !config.headLock;
+  saveConfig();
+  updateUI();
+  statusText.innerText = "HEAD LOCK " + (config.headLock ? "ON" : "OFF");
+}
+
+function updateUI() {
+  fixBtn.classList.toggle("active", config.fixRung);
+  headBtn.classList.toggle("active", config.headLock);
+  regBtn.classList.toggle("active", config.fixRung && config.headLock);
+}
+
+function saveConfig() {
+  localStorage.setItem("config", JSON.stringify(config));
+}
+
+const saved = localStorage.getItem("config");
+if (saved) {
+  config = JSON.parse(saved);
+  updateUI();
+}
+
+// ===== CANVAS =====
+const canvas = document.getElementById("aimCanvas");
+const ctx = canvas.getContext("2d");
+
+let recoilTarget = { x: 0, y: 0 };
+let recoilCurrent = { x: 0, y: 0 };
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function shoot() {
+  recoilTarget.x += (Math.random() - 0.5) * 2;
+  recoilTarget.y += Math.random() * 2 + 1;
+}
+
+function update(dt) {
+  recoilCurrent.x = lerp(recoilCurrent.x, recoilTarget.x, dt * 10);
+  recoilCurrent.y = lerp(recoilCurrent.y, recoilTarget.y, dt * 10);
+
+  recoilTarget.x = lerp(recoilTarget.x, 0, dt * 6);
+  recoilTarget.y = lerp(recoilTarget.y, 0, dt * 6);
+
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+
+  let ax = cx + recoilCurrent.x * (config.fixRung ? 4 : 10);
+  let ay = cy + recoilCurrent.y * (config.fixRung ? 4 : 10);
+
+  if (config.headLock) {
+    ay = lerp(ay, cy - 18, 0.08);
+  }
+
+  ctx.strokeStyle = "#4cff4c";
+  ctx.beginPath();
+  ctx.moveTo(ax - 10, ay);
+  ctx.lineTo(ax + 10, ay);
+  ctx.moveTo(ax, ay - 10);
+  ctx.lineTo(ax, ay + 10);
+  ctx.stroke();
+}
+
+// ===== LOOP =====
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.033);
+  last = now;
+  update(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
